@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漢文トレーニング</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="漢文">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<style>
+/* VOICE: 落ち着いた自習ノート。短く、はっきり、励ます。
+   IDEA: 漢文の教科書の一行。墨の本文に朱の返り点。
+   PICTURE: 縦書きの訓点つき白文が問題の主役。
+   COLOUR and TYPE: 白い紙・墨・朱（返り点、不正解）・藍（ボタン、正解）。本文は明朝、操作は角ゴシック。
+   LAYOUT: 1カラム、上に問題、下に大きな4択ボタン。iPadで片手でも押せる大きさ。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171c);--paper:light-dark(#f4f2ee,#1d2128);--ink:light-dark(#1b1b1d,#ecebe7);--mute:light-dark(#5f5d59,#a9a7a2);--line:light-dark(#dedad3,#343a44);--shu:light-dark(#d23a24,#ff7a62);--ai:light-dark(#1f3a5f,#8fb4e6);--aiink:light-dark(#ffffff,#0f1620);--ok:light-dark(#e7eef8,#1d2b40);--ng:light-dark(#fbe9e5,#3a201c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px) 56px}
+h1{font:700 clamp(30px,6vw,44px)/1.05 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",serif;margin:0 0 6px;text-wrap:balance}
+h1 .r{color:var(--shu);font-size:.5em;vertical-align:.9em;margin-left:.1em}
+.sub{color:var(--mute);margin:0 0 22px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.stat{background:var(--paper);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font:700 clamp(26px,5vw,34px)/1.1 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",serif}
+.stat span{color:var(--mute);font-size:14px}
+.go{display:grid;gap:10px;margin-bottom:26px}
+.btn{min-height:60px;border-radius:14px;border:0;padding:12px 18px;font-weight:700;font-size:19px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn.main{background:var(--ai);color:var(--aiink)}
+.btn.sec{background:var(--paper)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn small{font-weight:400;font-size:14px;opacity:.85}
+h2{font:700 20px/1.3 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",serif;margin:0 0 10px}
+.cats{display:grid;gap:8px}
+.cat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:none;text-align:left}
+.cat .bar{height:8px;background:var(--paper);border-radius:4px;overflow:hidden}
+.cat .bar i{display:block;height:100%;background:var(--ai)}
+.cat em{font-style:normal;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap}
+.note{color:var(--mute);font-size:14px;margin-top:26px;line-height:1.7}
+/* quiz */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top .x{border:0;background:var(--paper);border-radius:10px;min-width:44px;min-height:44px;font-size:15px;padding:0 12px}
+.prog{flex:1;height:8px;background:var(--paper);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--shu);transition:width .3s}
+.top span{font-size:14px;color:var(--mute);white-space:nowrap}
+.tag{display:inline-block;font-size:13px;color:var(--shu);border:1px solid var(--shu);border-radius:20px;padding:1px 10px;margin-bottom:8px}
+.q{font-size:clamp(19px,3.4vw,22px);font-weight:700;margin:0 0 14px;line-height:1.5}
+.page{background:var(--paper);border-radius:16px;padding:22px 12px;margin-bottom:18px;display:flex;justify-content:center}
+.kb{display:flex;flex-flow:column wrap-reverse;align-content:center}
+.c{position:relative;width:74px;height:46px;display:flex;align-items:center;justify-content:center;font:500 34px/1 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",serif}
+.c.p{height:26px;font-size:26px;justify-content:flex-start;padding-left:42px;align-items:flex-start}
+.c i{position:absolute;font-style:normal;writing-mode:vertical-rl;line-height:1;white-space:nowrap}
+.c .ok{left:56px;top:24px;font-size:14px;color:var(--ink)}
+.c .kr{right:56px;top:26px;font-size:14px;font-weight:700;color:var(--shu)}
+.ch{display:grid;gap:10px}
+.opt{min-height:58px;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 16px;text-align:left;font-size:18px;line-height:1.45;display:flex;gap:12px;align-items:center}
+.opt .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:14px;font-weight:700}
+.opt.good{border-color:var(--ai);background:var(--ok)}
+.opt.good .n{background:var(--ai);color:var(--aiink)}
+.opt.bad{border-color:var(--shu);background:var(--ng)}
+.opt.bad .n{background:var(--shu);color:#fff}
+.opt:disabled{cursor:default}
+.exp{margin-top:16px;border-left:4px solid var(--ai);padding:4px 0 4px 14px}
+.exp.ng{border-color:var(--shu)}
+.exp b{font-size:20px}
+.exp p{margin:6px 0 0}
+.next{margin-top:16px;width:100%;justify-content:center}
+/* result */
+.score{font:700 clamp(56px,14vw,88px)/1 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",serif;margin:8px 0}
+.score small{font-size:.35em;color:var(--mute)}
+.miss{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:8px}
+.miss li{background:var(--paper);border-radius:12px;padding:12px 14px;font-size:15px}
+.miss li b{display:block;color:var(--shu);font-size:16px}
+@media(prefers-reduced-motion:no-preference){.view{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:600px){.stats{gap:6px}.stat{padding:10px 12px}.cat{grid-template-columns:minmax(0,1fr) 3.8em}.cat .bar{display:none}.c{width:64px;height:42px;font-size:30px}.c .ok{left:48px;top:22px}.c .kr{right:48px;top:24px}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><h1>漢文トレーニング</h1><p class="sub">読み込み中…</p></main>
+<script>
+{
+// 問題データ。k は訓点つき白文：字{返り点}(送り仮名)
+const C=['返り点','再読文字','否定','疑問・反語','使役・受身','比較・限定ほか','置き字','重要語','故事成語'];
+const Q=[
+// 返り点
+{c:0,q:'書き下し文として正しいものは？',k:'読{レ}書(ヲ)',a:'書を読む',w:['読みて書く','書は読む','読書を為す'],e:'レ点は、すぐ下の一字を読んでから返る。「書」→「読」の順。'},
+{c:0,q:'書き下し文として正しいものは？',k:'不{レ}可(カラ){レ}失(フ)',a:'失ふべからず',w:['失はざるべし','べからず失ふ','失ふべし'],e:'レ点が続くときは下から一字ずつ返る：失→可→不。助動詞の「可（べし）」「不（ず）」は書き下し文ではひらがなにする。'},
+{c:0,q:'書き下し文として正しいものは？',k:'借{二}書(ヲ)於友(ニ){一}',a:'書を友に借る',w:['友の書を借る','書に友を借る','借りて書を友にす'],e:'一二点は「一」の字まで読んでから「二」へ返る。「於」は置き字なので読まない。'},
+{c:0,q:'書き下し文として正しいものは？',k:'有{下}献(ズル){二}不死之薬(ヲ)於荊王(ニ){一}者{上}',a:'不死の薬を荊王に献ずる者有り',w:['有る者不死の薬を荊王に献ず','不死の薬を献じて荊王に有る者','荊王に有りて不死の薬を献ずる者'],e:'上下点は、一二点をはさんでさらに返るときに使う。順番：不死之薬→荊王→献→者→有（韓非子）。'},
+{c:0,q:'書き下し文として正しいものは？',k:'己(ノ)所(ハ){レ}不{レ}欲(セ)、勿{レ}施(スコト){二}於人(ニ){一}',a:'己の欲せざる所は、人に施すこと勿かれ',w:['己の欲する所は、人に施すこと勿かれ','己は欲せずして、所を人に施す勿かれ','人に施す所は、己の欲せざること勿かれ'],e:'意味：自分がしてほしくないことは、人にしてはいけない（論語）。「不」を読み落とすと意味が逆になるので注意。'},
+{c:0,q:'上・下点（上中下点）を使うのはどんなとき？',a:'一二点をはさんで、さらに下から返るとき',w:['すぐ上の一字に返るとき','置き字があるとき','再読文字を読むとき'],e:'レ点 → 一字返る。一二点 → 二字以上へだてて返る。上下点 → 一二点をはさんで返る。'},
+// 再読文字
+{c:1,q:'「未」の読み方と意味は？',a:'いまだ〜ず（まだ〜ない）',w:['まさに〜んとす（今にも〜しようとする）','なほ〜のごとし（ちょうど〜のようだ）','すべからく〜べし（〜する必要がある）'],e:'一度目は副詞「いまだ」、返って二度目は助動詞「ず」と読む。'},
+{c:1,q:'「将」「且」の読み方と意味は？',a:'まさに〜んとす（今にも〜しようとする）',w:['まさに〜べし（当然〜すべきだ）','いまだ〜ず（まだ〜ない）','よろしく〜べし（〜するのがよい）'],e:'「将」「且」はどちらも「まさに〜んとす」。'},
+{c:1,q:'「当」の読み方と意味は？',a:'まさに〜べし（当然〜すべきだ）',w:['まさに〜んとす（今にも〜しようとする）','なんぞ〜ざる（どうして〜しないのか）','なほ〜のごとし（ちょうど〜のようだ）'],e:'「当」は当然・義務の「まさに〜べし」。'},
+{c:1,q:'「応」の読み方と意味は？',a:'まさに〜べし（きっと〜だろう）',w:['まさに〜べし（当然〜すべきだ）','まさに〜んとす（今にも〜しようとする）','よろしく〜べし（〜するのがよい）'],e:'読みは「当」と同じだが、「応」は推量で「きっと〜だろう」。'},
+{c:1,q:'「宜」の読み方と意味は？',a:'よろしく〜べし（〜するのがよい）',w:['すべからく〜べし（〜する必要がある）','まさに〜べし（きっと〜だろう）','いまだ〜ず（まだ〜ない）'],e:'「宜」は適当・勧めの「よろしく〜べし」。'},
+{c:1,q:'「須」の読み方と意味は？',a:'すべからく〜べし（〜する必要がある）',w:['よろしく〜べし（〜するのがよい）','なほ〜のごとし（ちょうど〜のようだ）','まさに〜んとす（今にも〜しようとする）'],e:'「須」は必要の「すべからく〜べし」。'},
+{c:1,q:'「猶」の読み方と意味は？',a:'なほ〜のごとし（ちょうど〜のようだ）',w:['なんぞ〜ざる（どうして〜しないのか）','いまだ〜ず（まだ〜ない）','まさに〜べし（当然〜すべきだ）'],e:'「猶」「由」は比況の「なほ〜のごとし」。'},
+{c:1,q:'「盍」の読み方と意味は？',a:'なんぞ〜ざる（どうして〜しないのか）',w:['なほ〜のごとし（ちょうど〜のようだ）','すべからく〜べし（〜する必要がある）','いまだ〜ず（まだ〜ない）'],e:'「盍」は「なんぞ〜ざる」。「〜したらどうか」と勧める意味になる。'},
+{c:1,q:'書き下し文として正しいものは？',k:'未{レ}知(ラ){レ}生(ヲ)',a:'未だ生を知らず',w:['未だ知らずして生く','生を知らずして未だし','未だ生きて知らず'],e:'再読文字の二度目（ず）は、書き下し文ではひらがなで書く。意味：まだ生のこともわからない（論語）。'},
+{c:1,q:'書き下し文として正しいものは？',k:'過(ギタルハ)猶(ホ){レ}不(ルガ){レ}及(バ)',a:'過ぎたるは猶ほ及ばざるがごとし',w:['過ぎたるは及ばざるに猶ふ','過ぎて猶ほ及ばず','猶ほ過ぎたるは及ばず'],e:'「猶」は再読文字「なほ〜のごとし」。意味：やりすぎは、足りないのと同じようによくない（論語）。'},
+// 否定
+{c:2,q:'「〜ざるは無し」（無不〜）の意味は？',a:'〜しないものはない（すべて〜する）',w:['〜するものはない','〜しないとは限らない','〜しないわけにはいかない'],e:'二重否定は強い肯定になる。'},
+{c:2,q:'「〜ざるべからず」（不可不〜）の意味は？',a:'〜しなければならない',w:['〜してはいけない','〜できるはずがない','〜しないものはない'],e:'「不可（べからず）」＋「不（ず）」の二重否定。'},
+{c:2,q:'「〜ざるに非ず」（非不〜）の意味は？',a:'〜しないのではない',w:['〜しないわけにはいかない','〜するのではない','〜しないものはない'],e:'「非」は「あらず」。「〜しないのではない（実は〜する）」。'},
+{c:2,q:'「未だ嘗て〜ずんばあらず」の意味は？',a:'これまで〜しなかったことはない',w:['これまで一度も〜したことがない','まだ〜していない','〜するはずがない'],e:'「未嘗不〜」の二重否定。「いつも〜した」という意味になる。'},
+{c:2,q:'この文の意味は？',k:'伯楽(ハ)不{二}常(ニハ)有(ラ){一}',a:'伯楽はいつもいるとは限らない',w:['伯楽はいつもいない','伯楽は常にいる','伯楽は一度もいなかった'],e:'「不常〜」は部分否定（いつも〜とは限らない）。「常不〜」なら全部否定（いつも〜ない）（韓愈「雑説」）。'},
+{c:2,q:'「倶には生きず」（不倶生）の意味は？',a:'両方ともに生きることはない（どちらかは倒れる）',w:['両方とも生きない','両方とも生き残る','一緒には生まれなかった'],e:'「不倶〜」は部分否定。「倶不〜」なら「両方とも〜しない」（全部否定）。'},
+// 疑問・反語
+{c:3,q:'書き下し文として正しいものは？',k:'燕雀安(クンゾ)知(ランヤ){二}鴻鵠之志(ヲ){一}',a:'燕雀安くんぞ鴻鵠の志を知らんや',w:['燕雀安んじて鴻鵠の志を知る','燕雀は鴻鵠の志を知りて安し','鴻鵠の志は安くんぞ燕雀を知らんや'],e:'「安〜」は反語「いづくんぞ〜ん（や）」。意味：小さな鳥に大きな鳥の志がわかるだろうか、いやわからない（史記）。'},
+{c:3,q:'「豈〜哉」の読み方と意味は？',a:'あに〜んや（どうして〜だろうか、いや〜ない）',w:['あに〜かな（なんと〜だなあ）','なんぞ〜ざる（どうして〜しないのか）','いはんや〜をや（まして〜はなおさらだ）'],e:'「豈」はほぼ必ず反語。文末は「〜んや」。'},
+{c:3,q:'「何如」と「如何」の違いとして正しいのは？',a:'何如＝どうであるか（状態）、如何＝どうしたらよいか（方法）',w:['何如＝どうしたらよいか（方法）、如何＝どうであるか（状態）','どちらも反語にしか使わない','どちらも「なんぞ」と読む'],e:'どちらも「いかん」と読む。「何如」は状態・程度、「如何」は方法・処置をたずねる。'},
+{c:3,q:'「誰」の読み方は？',a:'たれか',w:['いづれか','なにをか','いづくにか'],e:'「誰〜」は「たれか〜（だれが〜か）」。'},
+{c:3,q:'「何以〜」の読みと意味は？',a:'なにをもつて（どうして・どのようにして）',w:['いくばくぞ（どれくらい）','いづくにか（どこに）','たれか（だれが）'],e:'原因・手段をたずねる。'},
+// 使役・受身
+{c:4,q:'書き下し文として正しいものは？',k:'天帝使{三}我(ヲシテ)長(タラ){二}百獣(ニ){一}',a:'天帝我をして百獣に長たらしむ',w:['天帝我を使ひて百獣に長たり','我天帝をして百獣に長たらしむ','天帝は我の百獣に長たるを使ふ'],e:'「使AB」は使役「AをしてBせしむ」。「使」は書き下し文ではひらがなの「しむ」（戦国策「虎の威を借る」）。'},
+{c:4,q:'使役の句形に使われない字は？',a:'見',w:['使','令','遣'],e:'使・令・遣・教は使役「しむ」。「見」は受身「る・らる」。'},
+{c:4,q:'書き下し文として正しいものは？',k:'信(ニシテ)而見{レ}疑(ハ)',a:'信にして疑はる',w:['信じて疑ひを見る','信にして疑ふを見す','信を疑ひて見る'],e:'「見」は受身の助動詞「る・らる」。「而」は置き字。意味：誠実なのに疑われる（史記）。'},
+{c:4,q:'書き下し文として正しいものは？',k:'後(ルレバ)則(チ)為{二}人(ノ)所(ト){一レ}制(スル)',a:'後るれば則ち人の制する所と為る',w:['後れて則ち人を制する所と為す','人に後るれば則ち制する所為り','後るれば則ち人と為りて制する所'],e:'「為A所B」は受身「AのBする所と為る」（AにBされる）。意味：遅れをとれば人に支配される（史記）。'},
+{c:4,q:'受身の「被」の読み方は？',a:'る・らる',w:['しむ','ごとし','べし'],e:'見・被・為・所 などで受身を表す。'},
+// 比較・限定ほか
+{c:5,q:'書き下し文として正しいものは？',k:'百聞(ハ)不{レ}如(カ){二}一見(ニ){一}',a:'百聞は一見に如かず',w:['一見は百聞に如かず','百聞は一見を如かず','百聞して一見せず'],e:'「不如A」は比較「Aに如かず」（Aに及ばない＝Aのほうがよい）。'},
+{c:5,q:'「況〜乎」が表す意味は？',k:'死馬(スラ)且(ツ)買(フ){レ}之(ヲ)。況(ンヤ)生(ケル)者(ヲヤ)',a:'まして生きている馬ならなおさら（買う）',w:['生きている馬は買わない','生きている馬はどうだろうか','生きている馬も同じように死ぬ'],e:'抑揚「AすらB、況んやCをや」。死んだ馬でさえ買うのだから、生きた馬ならなおさら（十八史略「先づ隗より始めよ」）。'},
+{c:5,q:'「唯〜耳」の読み方は？',a:'ただ〜のみ',w:['ただに〜のみならず','いやしくも〜ば','いはんや〜をや'],e:'限定。唯・惟・只・但・徒＝ただ、耳・已・爾・而已＝のみ。'},
+{c:5,q:'「ただに〜のみならず」（不唯〜）の意味は？',a:'ただ〜だけではない',w:['ただ〜だけだ','〜しないだけだ','〜するだけでよい'],e:'累加の句形。「豈唯〜（あにただに〜のみならんや）」も同じ意味。'},
+{c:5,q:'「BよりAなるは莫し」の意味は？',a:'BほどAなものはない（Bが最もAだ）',w:['BはAではない','BよりAのほうがよい','Aになるものはない'],e:'「莫A於B」は最上級を表す比較の句形。'},
+{c:5,q:'「苟」の読み方は？',a:'いやしくも',w:['いへども','たとひ','ねがはくは'],e:'仮定「いやしくも〜ば（もしも〜ならば）」。'},
+{c:5,q:'「雖」の読み方は？',a:'いへども',w:['いやしくも','すなはち','しかれども'],e:'「〜と雖も」＝たとえ〜でも／〜だけれども。'},
+{c:5,q:'文頭の「願はくは〜」の意味は？',a:'どうか〜させてください／してください',w:['もし〜ならば','まして〜はなおさらだ','ちょうど〜のようだ'],e:'願望の句形。「請ふ〜」も同じように使う。'},
+// 置き字
+{c:6,q:'書き下し文として正しいものは？',k:'学(ビテ)而時(ニ)習(フ){レ}之(ヲ)',a:'学びて時に之を習ふ',w:['学びて而ち時に之を習ふ','時に学びて之を習ふ','之を学びて時に習ふ'],e:'「而」は置き字なので書き下し文には書かない（論語）。'},
+{c:6,q:'ふつう置き字として扱わないのは？',a:'之',w:['而','於','矣'],e:'「之」は「これ」「の」「ゆく」と読む。而・於・于・矣・焉などは読まない置き字になることが多い。'},
+{c:6,q:'置き字の「於」のすぐ下の語に付く送り仮名は、主にどれ？',a:'に・を・より',w:['が・の','て・して','ば・ども'],e:'「於」は場所・対象・比較などを表すので、下の語に「に・を・より」を送る。'},
+// 重要語
+{c:7,q:'「嘗」の読み方は？',a:'かつて',w:['すでに','つねに','まさに'],e:'意味：以前に。'},
+{c:7,q:'「蓋」の読み方は？',a:'けだし',w:['なんぞ','あに','もし'],e:'意味：思うに、たぶん。'},
+{c:7,q:'「所謂」の読み方は？',a:'いはゆる',w:['いふところ','おもへらく','いかんせん'],e:'意味：世間でいう。'},
+{c:7,q:'「以為」の読み方は？',a:'おもへらく',w:['もつてなす','いはゆる','ゆゑに'],e:'意味：思うことには。'},
+{c:7,q:'「須臾」の意味は？',a:'少しの間',w:['長い年月','必ず','何度も'],e:'読みは「しゅゆ」。'},
+{c:7,q:'「具」（副詞）の読み方は？',a:'つぶさに',w:['ともに','ことごとく','そなはりて'],e:'意味：詳しく、こまごまと。'},
+{c:7,q:'「悉」の読み方は？',a:'ことごとく',w:['つぶさに','すでに','つひに'],e:'意味：すべて。'},
+{c:7,q:'「遂」の読み方は？',a:'つひに',w:['すなはち','しばしば','すでに'],e:'意味：そのまま、とうとう。'},
+{c:7,q:'「輒」の読み方と意味は？',a:'すなはち（そのたびごとに）',w:['すなはち（そこで）','つひに（とうとう）','しばしば（何度も）'],e:'「すなはち」と読む字は多い：則（〜ならば）、乃（そこで）、即（すぐに）、輒（そのたびに）。'},
+{c:7,q:'「曰」の読み方は？',a:'いはく',w:['いふならく','のたまふ','こたふ'],e:'「〜曰はく」＝〜が言うことには。'},
+{c:7,q:'「対」（目上の人への返答）の読み方は？',a:'こたふ',w:['むかふ','いはく','たいす'],e:'「対へて曰はく」＝お答えして言うことには。'},
+{c:7,q:'「A与B」の「与」の読み方は？',a:'と',w:['より','ともに','あたふ'],e:'「AとBと」と読む。ほかに「ともに」「あたふ」「くみす」とも読む。'},
+// 故事成語
+{c:8,q:'「矛盾」の意味は？',a:'前後のつじつまが合わないこと',w:['余計なつけたし','強い者に頼っていばること','少しの違いで本質は同じこと'],e:'どんな盾も突き通す矛と、どんな矛も防ぐ盾を同時に売った楚の商人の話（韓非子）。'},
+{c:8,q:'「蛇足」の意味は？',a:'余計なつけたし',w:['前後のつじつまが合わないこと','苦労して目的を果たすこと','二人が争ううちに第三者が得をすること'],e:'蛇の絵に足まで描いて酒を飲みそこねた話（戦国策）。'},
+{c:8,q:'「漁父の利」の意味は？',a:'二人が争ううちに第三者が得をすること',w:['苦しい立場で必死に戦うこと','古い習慣にこだわること','余計なつけたし'],e:'シギとハマグリが争っている間に漁師が両方つかまえた話（戦国策）。'},
+{c:8,q:'「守株（株を守る）」の意味は？',a:'古いやり方にこだわって融通がきかないこと',w:['自分の持ち場を最後まで守ること','少しずつ努力を積み重ねること','強い者の力を借りること'],e:'切り株にぶつかったウサギをまた待ち続けた農夫の話（韓非子）。'},
+{c:8,q:'「推敲」の意味は？',a:'詩や文章の字句を何度も練り直すこと',w:['人の意見をおしはかること','学問を深くきわめること','古い文章を書き写すこと'],e:'「推す」か「敲く」かで迷った賈島の話。'},
+{c:8,q:'「五十歩百歩」の意味は？',a:'少しの違いはあっても、本質は同じであること',w:['努力すれば必ず追いつけること','小さな差が大きな差になること','目標の半分まで来たこと'],e:'五十歩逃げた兵が百歩逃げた兵を笑った話（孟子）。'},
+{c:8,q:'「虎の威を借る狐」の意味は？',a:'強い者の力を頼っていばる者',w:['強い者に立ち向かう勇気ある者','かしこく危険を避ける者','見た目は強いが中身は弱い者'],e:'狐が虎を後ろに連れて歩き、獣たちが逃げたのを自分の力だと見せた話（戦国策）。'},
+{c:8,q:'「先づ隗より始めよ」の意味は？',a:'大きなことをするには、まず身近なことから始めよ',w:['何事も先に始めた者が勝つ','目上の人から先に行動させよ','失敗を恐れずすぐに始めよ'],e:'言い出した者から始めよ、という意味でも使う（十八史略）。'}
+];
+Q.forEach((x,i)=>x.id=i);
+
+// 保存（この端末のブラウザのみ）
+const KEY='kanbun-v1';
+let S={q:{},days:[]};
+try{const t=JSON.parse(localStorage.getItem(KEY));if(t&&t.q)S=t}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const qs=id=>S.q[id]||(S.q[id]={r:0,w:0,m:0});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function streak(){
+  const set=new Set(S.days);let n=0;const d=new Date();
+  if(!set.has(today()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!set.has(k))break;n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function kanbun(src){
+  const cells=[];let i=0;
+  while(i<src.length){
+    const ch=src[i];
+    if(ch==='{'||ch==='('){const end=src.indexOf(ch==='{'?'}':')',i);const v=src.slice(i+1,end);const last=cells[cells.length-1];if(last){if(ch==='{')last.kr=v;else last.ok=v}i=end+1;continue}
+    cells.push({t:ch});i++;
+  }
+  const per=Math.min(cells.length,10);
+  const h=cells.slice(0,per).reduce((s,c)=>s+('、。'.includes(c.t)?26:46),0);
+  return `<div class="kb" style="height:${h}px">${cells.map(c=>`<span class="c${'、。'.includes(c.t)?' p':''}">${esc(c.t)}${c.ok?`<i class="ok">${esc(c.ok)}</i>`:''}${c.kr?`<i class="kr">${esc(c.kr)}</i>`:''}</span>`).join('')}</div>`;
+}
+
+const app=document.getElementById('app');
+let run=null;
+
+function home(){
+  const seen=Q.filter(x=>S.q[x.id]&&(S.q[x.id].r+S.q[x.id].w));
+  const tot=seen.reduce((s,x)=>s+S.q[x.id].r+S.q[x.id].w,0),ok=seen.reduce((s,x)=>s+S.q[x.id].r,0);
+  const missed=Q.filter(x=>S.q[x.id]&&S.q[x.id].m).length;
+  app.innerHTML=`<div class="view">
+  <h1>漢文トレーニング<span class="r">レ</span></h1>
+  <p class="sub">高1の漢文。1回10問、5分で終わります。</p>
+  <div class="stats">
+    <div class="stat"><b>${streak()}日</b><span>連続で学習</span></div>
+    <div class="stat"><b>${tot?Math.round(ok/tot*100):'–'}${tot?'%':''}</b><span>これまでの正答率</span></div>
+    <div class="stat"><b>${seen.length}/${Q.length}</b><span>解いた問題</span></div>
+  </div>
+  <div class="go">
+    <button class="btn main" data-go="mix">10問チャレンジ <small>苦手と未学習を優先</small></button>
+    <button class="btn sec" data-go="miss" ${missed?'':'disabled'}>まちがえた問題を復習 <small>${missed}問</small></button>
+  </div>
+  <h2>分野を選んで練習</h2>
+  <div class="cats">${C.map((name,ci)=>{const qq=Q.filter(x=>x.c===ci);const r=qq.reduce((s,x)=>s+((S.q[x.id]||{}).r||0),0),a=qq.reduce((s,x)=>s+(((S.q[x.id]||{}).r||0)+((S.q[x.id]||{}).w||0)),0);const p=a?Math.round(r/a*100):0;return `<button class="cat" data-cat="${ci}"><span>${name}</span><span class="bar"><i style="width:${p}%"></i></span><em>${a?p+'%':qq.length+'問'}</em></button>`}).join('')}</div>
+  <p class="note">学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
+  </div>`;
+}
+
+function start(mode,ci){
+  let pool;
+  if(mode==='miss')pool=shuffle(Q.filter(x=>S.q[x.id]&&S.q[x.id].m));
+  else if(mode==='cat')pool=shuffle(Q.filter(x=>x.c===ci));
+  else{
+    pool=Q.map(x=>{const s=S.q[x.id]||{r:0,w:0,m:0};const wgt=(s.m?4:0)+(s.r+s.w?0:3)+s.w-s.r*.5;return{x,k:wgt+Math.random()*3}}).sort((a,b)=>b.k-a.k).map(o=>o.x);
+    pool=shuffle(pool.slice(0,10));
+  }
+  pool=pool.slice(0,10);
+  if(!pool.length)return home();
+  run={list:pool,i:0,ok:0,missed:[],title:mode==='cat'?C[ci]:mode==='miss'?'復習':'10問チャレンジ'};
+  ask();
+}
+
+function ask(){
+  const x=run.list[run.i];
+  run.opts=shuffle([x.a,...x.w]);run.done=false;
+  app.innerHTML=`<div class="view">
+  <div class="top"><button class="x" data-go="home" aria-label="やめる">やめる</button><div class="prog"><i style="width:${run.i/run.list.length*100}%"></i></div><span>${run.i+1} / ${run.list.length}</span></div>
+  <span class="tag">${C[x.c]}</span>
+  <p class="q">${esc(x.q)}</p>
+  ${x.k?`<div class="page">${kanbun(x.k)}</div>`:''}
+  <div class="ch">${run.opts.map((o,i)=>`<button class="opt" data-opt="${i}"><span class="n">${'アイウエ'[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+  <div id="fb"></div></div>`;
+  window.scrollTo(0,0);
+}
+
+function answer(i){
+  if(run.done)return;run.done=true;
+  const x=run.list[run.i],good=run.opts[i]===x.a,s=qs(x.id);
+  if(good){s.r++;s.m=0;run.ok++}else{s.w++;s.m=1;run.missed.push(x)}
+  if(!S.days.includes(today()))S.days.push(today());
+  if(S.days.length>400)S.days=S.days.slice(-400);
+  save();
+  app.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(run.opts[j]===x.a)b.classList.add('good');else if(j===i)b.classList.add('bad')});
+  const last=run.i===run.list.length-1;
+  document.getElementById('fb').innerHTML=`<div class="exp${good?'':' ng'}"><b>${good?'正解':'ざんねん'}</b>${good?'':`<p>正解は「${esc(x.a)}」</p>`}<p>${esc(x.e)}</p></div>
+  <button class="btn main next" data-go="next">${last?'結果を見る':'次の問題へ'}</button>`;
+  document.querySelector('.next').focus({preventScroll:true});
+  document.getElementById('fb').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function result(){
+  const n=run.list.length,ok=run.ok;
+  const msg=ok===n?'全問正解！この調子です。':ok>=n*.7?'よくできました。まちがえた所を復習しよう。':'まちがえた問題は「復習」でもう一度出ます。';
+  app.innerHTML=`<div class="view">
+  <h1>${esc(run.title)}の結果</h1>
+  <p class="score">${ok}<small> / ${n}問</small></p>
+  <p>${msg}</p>
+  ${run.missed.length?`<h2>まちがえた問題</h2><ul class="miss">${run.missed.map(x=>`<li>${esc(x.q)}${x.k?'（'+esc(x.k.replace(/\{[^}]*\}|\([^)]*\)/g,''))+'）':''}<b>${esc(x.a)}</b></li>`).join('')}</ul>`:''}
+  <div class="go"><button class="btn main" data-go="mix">もう10問</button><button class="btn sec" data-go="home">ホームへ</button></div></div>`;
+  window.scrollTo(0,0);
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.opt!==undefined)return answer(+b.dataset.opt);
+  if(b.dataset.cat!==undefined)return start('cat',+b.dataset.cat);
+  const g=b.dataset.go;
+  if(g==='home')home();
+  else if(g==='mix'||g==='miss')start(g);
+  else if(g==='next'){run.i++;run.i<run.list.length?ask():result()}
+});
+home();
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
