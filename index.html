@@ -220,7 +220,7 @@ function home(){
   </div>
   <h2>分野を選んで練習</h2>
   <div class="cats">${C.map((name,ci)=>{const qq=Q.filter(x=>x.c===ci);const r=qq.reduce((s,x)=>s+((S.q[x.id]||{}).r||0),0),a=qq.reduce((s,x)=>s+(((S.q[x.id]||{}).r||0)+((S.q[x.id]||{}).w||0)),0);const p=a?Math.round(r/a*100):0;return `<button class="cat" data-cat="${ci}"><span>${name}</span><span class="bar"><i style="width:${p}%"></i></span><em>${a?p+'%':qq.length+'問'}</em></button>`}).join('')}</div>
-  <p class="note">学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
+  <p class="note">（版：12/6-4）学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
   </div>`;
 }
 
