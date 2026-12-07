@@ -44,6 +44,7 @@ h2{font:700 20px/1.3 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",ser
 .cat .bar{height:8px;background:var(--paper);border-radius:4px;overflow:hidden}
 .cat .bar i{display:block;height:100%;background:var(--ai)}
 .cat em{font-style:normal;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap}
+.exp .nx{color:var(--mute);font-size:14px;margin-bottom:0}
 .note{color:var(--mute);font-size:14px;margin-top:26px;line-height:1.7}
 /* quiz */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
@@ -176,7 +177,17 @@ const KEY='kanbun-v1';
 let S={q:{},days:[]};
 try{const t=JSON.parse(localStorage.getItem(KEY));if(t&&t.q)S=t}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+// 忘れたころに復習：正解するたびに次の出題までの間をのばす（段階1〜6）。まちがえたら翌日に戻す
+const GAPS=[1,3,7,14,30,60];
+const gapText=n=>n===1?'あした':n===7?'1週間後':n===14?'2週間後':n===30?'1か月後':n===60?'2か月後':n+'日後';
+// 前の版の記録（解いたが予定日がない問題）は、今日の復習に入れる
+Object.keys(S.q).forEach(id=>{const s=S.q[id];if(!s.due&&s.r+s.w){s.due=today();s.lv=0}});
+const dueList=()=>{const t=today();return Q.filter(x=>{const s=S.q[x.id];return s&&s.due&&s.due<=t}).sort((a,b)=>S.q[a.id].due<S.q[b.id].due?-1:S.q[a.id].due>S.q[b.id].due?1:(S.q[a.id].lv||0)-(S.q[b.id].lv||0))};
+const nextDue=()=>{const t=today();let n='';Q.forEach(x=>{const s=S.q[x.id];if(s&&s.due&&s.due>t&&(!n||s.due<n))n=s.due});return n};
+const daysUntil=k=>{const a=k.split('-'),d=new Date(+a[0],a[1]-1,+a[2]),t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)};
 const qs=id=>S.q[id]||(S.q[id]={r:0,w:0,m:0});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -206,6 +217,9 @@ function home(){
   const seen=Q.filter(x=>S.q[x.id]&&(S.q[x.id].r+S.q[x.id].w));
   const tot=seen.reduce((s,x)=>s+S.q[x.id].r+S.q[x.id].w,0),ok=seen.reduce((s,x)=>s+S.q[x.id].r,0);
   const missed=Q.filter(x=>S.q[x.id]&&S.q[x.id].m).length;
+  const due=dueList().length,nd=nextDue();
+  const dueBtn=due?`<button class="btn main" data-go="due">今日の復習 <small>${due>10?'10問（残り'+due+'問）':due+'問'}</small></button>`
+    :`<button class="btn sec" data-go="due" disabled>今日の復習 <small>${seen.length?'今日の分はおわり！'+(nd?'次は'+gapText(daysUntil(nd)):''):'問題を解くと、ここに出ます'}</small></button>`;
   app.innerHTML=`<div class="view">
   <h1>漢文トレーニング<span class="r">レ</span></h1>
   <p class="sub">高1の漢文。1回10問、5分で終わります。</p>
@@ -215,18 +229,21 @@ function home(){
     <div class="stat"><b>${seen.length}/${Q.length}</b><span>解いた問題</span></div>
   </div>
   <div class="go">
-    <button class="btn main" data-go="mix">10問チャレンジ <small>苦手と未学習を優先</small></button>
+    ${dueBtn}
+    <button class="btn ${due?'sec':'main'}" data-go="mix">10問チャレンジ <small>苦手と未学習を優先</small></button>
     <button class="btn sec" data-go="miss" ${missed?'':'disabled'}>まちがえた問題を復習 <small>${missed}問</small></button>
   </div>
   <h2>分野を選んで練習</h2>
   <div class="cats">${C.map((name,ci)=>{const qq=Q.filter(x=>x.c===ci);const r=qq.reduce((s,x)=>s+((S.q[x.id]||{}).r||0),0),a=qq.reduce((s,x)=>s+(((S.q[x.id]||{}).r||0)+((S.q[x.id]||{}).w||0)),0);const p=a?Math.round(r/a*100):0;return `<button class="cat" data-cat="${ci}"><span>${name}</span><span class="bar"><i style="width:${p}%"></i></span><em>${a?p+'%':qq.length+'問'}</em></button>`}).join('')}</div>
-  <p class="note">（版：12/6-4）学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
+  <p class="note">「今日の復習」には、まちがえた問題があした、正解した問題は3日後・1週間後・2週間後…と、忘れかけたころに出てきます。</p>
+  <p class="note">（版：12/7-1）学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
   </div>`;
 }
 
 function start(mode,ci){
   let pool;
-  if(mode==='miss')pool=shuffle(Q.filter(x=>S.q[x.id]&&S.q[x.id].m));
+  if(mode==='due')pool=dueList();
+  else if(mode==='miss')pool=shuffle(Q.filter(x=>S.q[x.id]&&S.q[x.id].m));
   else if(mode==='cat')pool=shuffle(Q.filter(x=>x.c===ci));
   else{
     pool=Q.map(x=>{const s=S.q[x.id]||{r:0,w:0,m:0};const wgt=(s.m?4:0)+(s.r+s.w?0:3)+s.w-s.r*.5;return{x,k:wgt+Math.random()*3}}).sort((a,b)=>b.k-a.k).map(o=>o.x);
@@ -234,7 +251,7 @@ function start(mode,ci){
   }
   pool=pool.slice(0,10);
   if(!pool.length)return home();
-  run={list:pool,i:0,ok:0,missed:[],title:mode==='cat'?C[ci]:mode==='miss'?'復習':'10問チャレンジ'};
+  run={list:pool,i:0,ok:0,missed:[],title:mode==='cat'?C[ci]:mode==='miss'?'復習':mode==='due'?'今日の復習':'10問チャレンジ'};
   ask();
 }
 
@@ -254,13 +271,14 @@ function ask(){
 function answer(i){
   if(run.done)return;run.done=true;
   const x=run.list[run.i],good=run.opts[i]===x.a,s=qs(x.id);
-  if(good){s.r++;s.m=0;run.ok++}else{s.w++;s.m=1;run.missed.push(x)}
+  if(good){s.r++;s.m=0;run.ok++;s.lv=Math.min((s.lv||0)+1,GAPS.length)}else{s.w++;s.m=1;run.missed.push(x);s.lv=0}
+  const gap=good?GAPS[s.lv-1]:1;s.due=addDays(gap);
   if(!S.days.includes(today()))S.days.push(today());
   if(S.days.length>400)S.days=S.days.slice(-400);
   save();
   app.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(run.opts[j]===x.a)b.classList.add('good');else if(j===i)b.classList.add('bad')});
   const last=run.i===run.list.length-1;
-  document.getElementById('fb').innerHTML=`<div class="exp${good?'':' ng'}"><b>${good?'正解':'ざんねん'}</b>${good?'':`<p>正解は「${esc(x.a)}」</p>`}<p>${esc(x.e)}</p></div>
+  document.getElementById('fb').innerHTML=`<div class="exp${good?'':' ng'}"><b>${good?'正解':'ざんねん'}</b>${good?'':`<p>正解は「${esc(x.a)}」</p>`}<p>${esc(x.e)}</p><p class="nx">この問題は${gapText(gap)}にまた出ます。</p></div>
   <button class="btn main next" data-go="next">${last?'結果を見る':'次の問題へ'}</button>`;
   document.querySelector('.next').focus({preventScroll:true});
   document.getElementById('fb').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -284,7 +302,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.cat!==undefined)return start('cat',+b.dataset.cat);
   const g=b.dataset.go;
   if(g==='home')home();
-  else if(g==='mix'||g==='miss')start(g);
+  else if(g==='mix'||g==='miss'||g==='due')start(g);
   else if(g==='next'){run.i++;run.i<run.list.length?ask():result()}
 });
 home();
