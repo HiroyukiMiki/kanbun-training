@@ -45,6 +45,12 @@ h2{font:700 20px/1.3 "Hiragino Mincho ProN","Yu Mincho","Shippori Mincho B1",ser
 .cat .bar i{display:block;height:100%;background:var(--ai)}
 .cat em{font-style:normal;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap}
 .note{color:var(--mute);font-size:14px;margin-top:26px;line-height:1.7}
+.link{display:block;margin:26px auto 0;border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:0 16px;font-size:15px;color:var(--mute)}
+.notice{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border-radius:12px;padding:10px 14px;margin-bottom:18px;font-size:15px}
+.notice button{border:0;background:var(--ai);color:var(--aiink);border-radius:10px;min-height:44px;padding:0 14px;font-weight:700;white-space:nowrap}
+.cat:disabled{opacity:.45;cursor:default}
+.btn.danger{background:var(--shu);color:#fff}
+.warn{background:var(--ng);border-left:4px solid var(--shu);border-radius:8px;padding:12px 14px;margin:0 0 20px}
 /* quiz */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .top .x{border:0;background:var(--paper);border-radius:10px;min-width:44px;min-height:44px;font-size:15px;padding:0 12px}
@@ -243,6 +249,10 @@ const KEY='kanbun-v1';
 let S={q:{},days:[]};
 try{const t=JSON.parse(localStorage.getItem(KEY));if(t&&t.q)S=t}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// 記録リセット用：直前の記録を1つだけ控えておき「元に戻す」に使う
+const BKEY='kanbun-v1-backup';
+let undo=null;try{undo=JSON.parse(localStorage.getItem(BKEY))}catch(e){}
+const dropUndo=()=>{undo=null;try{localStorage.removeItem(BKEY)}catch(e){}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const qs=id=>S.q[id]||(S.q[id]={r:0,w:0,m:0});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -274,6 +284,7 @@ function home(){
   const tot=seen.reduce((s,x)=>s+S.q[x.id].r+S.q[x.id].w,0),ok=seen.reduce((s,x)=>s+S.q[x.id].r,0);
   const missed=Q.filter(x=>S.q[x.id]&&S.q[x.id].m).length;
   app.innerHTML=`<div class="view">
+  ${undo?`<div class="notice"><span>「${esc(undo.label)}」の記録を消しました。</span><button data-go="undo">元に戻す</button></div>`:''}
   <h1>漢文トレーニング<span class="r">レ</span></h1>
   <p class="sub">高1の漢文。1回10問、5分で終わります。</p>
   <div class="stats">
@@ -287,8 +298,43 @@ function home(){
   </div>
   <h2>分野を選んで練習</h2>
   <div class="cats">${C.map((name,ci)=>{const qq=Q.filter(x=>x.c===ci);const r=qq.reduce((s,x)=>s+((S.q[x.id]||{}).r||0),0),a=qq.reduce((s,x)=>s+(((S.q[x.id]||{}).r||0)+((S.q[x.id]||{}).w||0)),0);const p=a?Math.round(r/a*100):0;return `<button class="cat" data-cat="${ci}"><span>${name}</span><span class="bar"><i style="width:${p}%"></i></span><em>${a?p+'%':qq.length+'問'}</em></button>`}).join('')}</div>
-  <p class="note">（版：12/8-1）学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
+  <p class="note">（版：12/10-1）学習記録はこのiPadのブラウザに保存されます。Safariの共有ボタン →「ホーム画面に追加」で、ネットがなくても使えるアプリになります。</p>
+  <button class="link" data-go="manage">学習記録をリセット</button>
   </div>`;
+  window.scrollTo(0,0);
+}
+
+// 記録のリセット：範囲を選ぶ → 確認 → 実行（ホームで「元に戻す」可）
+function answered(qq){return qq.filter(x=>S.q[x.id]&&(S.q[x.id].r+S.q[x.id].w||S.q[x.id].m)).length}
+function manage(){
+  const all=answered(Q);
+  app.innerHTML=`<div class="view">
+  <div class="top"><button class="x" data-go="home">もどる</button></div>
+  <h1>学習記録をリセット</h1>
+  <p class="sub">消したい範囲を選んでください。次の画面で確認してから消します。</p>
+  <div class="go"><button class="btn sec" data-reset="all" ${all||S.days.length?'':'disabled'}>すべての記録 <small>${all}問・連続日数も</small></button></div>
+  <h2>分野ごとに消す</h2>
+  <div class="cats">${C.map((name,ci)=>{const n=answered(Q.filter(x=>x.c===ci));return `<button class="cat" data-reset="${ci}" ${n?'':'disabled'}><span>${name}</span><span class="bar" style="visibility:hidden"></span><em>${n?n+'問':'記録なし'}</em></button>`}).join('')}</div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+function confirmReset(t){
+  const isAll=t==='all',label=isAll?'すべて':C[+t];
+  const n=isAll?answered(Q):answered(Q.filter(x=>x.c===+t));
+  app.innerHTML=`<div class="view">
+  <h1>本当に消しますか？</h1>
+  <div class="warn"><b>「${esc(label)}」の記録（${n}問ぶん）</b>の正答率・まちがえた問題の記録を消します。${isAll?'連続で学習した日数も0に戻ります。':'ほかの分野と連続日数はそのままです。'}</div>
+  <div class="go"><button class="btn sec" data-go="home">やめる（消さない）</button><button class="btn danger" data-doreset="${t}">消す</button></div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+function doReset(t){
+  const isAll=t==='all';
+  undo={label:isAll?'すべて':C[+t],s:JSON.parse(JSON.stringify(S))};
+  try{localStorage.setItem(BKEY,JSON.stringify(undo))}catch(e){}
+  if(isAll)S={q:{},days:[]};
+  else Q.forEach(x=>{if(x.c===+t)delete S.q[x.id]});
+  save();home();
 }
 
 function start(mode,ci){
@@ -324,7 +370,7 @@ function answer(i){
   if(good){s.r++;s.m=0;run.ok++}else{s.w++;s.m=1;run.missed.push(x)}
   if(!S.days.includes(today()))S.days.push(today());
   if(S.days.length>400)S.days=S.days.slice(-400);
-  save();
+  save();if(undo)dropUndo();
   app.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(run.opts[j]===x.a)b.classList.add('good');else if(j===i)b.classList.add('bad')});
   const last=run.i===run.list.length-1;
   document.getElementById('fb').innerHTML=`<div class="exp${good?'':' ng'}"><b>${good?'正解':'ざんねん'}</b>${good?'':`<p>正解は「${esc(x.a)}」</p>`}<p>${esc(x.e)}</p></div>
@@ -349,8 +395,12 @@ app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.opt!==undefined)return answer(+b.dataset.opt);
   if(b.dataset.cat!==undefined)return start('cat',+b.dataset.cat);
+  if(b.dataset.reset!==undefined)return confirmReset(b.dataset.reset);
+  if(b.dataset.doreset!==undefined)return doReset(b.dataset.doreset);
   const g=b.dataset.go;
   if(g==='home')home();
+  else if(g==='manage')manage();
+  else if(g==='undo'){if(undo){S=undo.s;save();dropUndo()}home()}
   else if(g==='mix'||g==='miss')start(g);
   else if(g==='next'){run.i++;run.i<run.list.length?ask():result()}
 });
