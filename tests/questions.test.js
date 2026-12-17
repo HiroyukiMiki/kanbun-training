@@ -40,6 +40,16 @@ check(Q[0].k==='読{レ}書(ヲ)'&&Q[62].a.indexOf('身近なこと')>=0,'最初
     }
     await page.click('.go [data-go=home]');
   }
+  // 3) 制覇と段位：同じ問題に2回続けて正解で制覇、まちがえると外れる
+  await page.evaluate(()=>{localStorage.setItem('kanbun-v1',JSON.stringify({q:{0:{r:1,w:0,m:0},1:{r:3,w:1,m:1}},days:[]}));});
+  await page.reload();
+  check((await page.textContent('.stats')).includes('0/'+Q.length),'前の版の記録は制覇0から');
+  check((await page.textContent('.rank')).includes('童子'),'最初の段位は童子');
+  const st=await page.evaluate(()=>{const q={};for(let i=0;i<10;i++)q[i]={r:2,w:0,m:0,s:2};return JSON.stringify({q,days:[]})});
+  await page.evaluate(v=>localStorage.setItem('kanbun-v1',v),st);await page.reload();
+  check((await page.textContent('.rank')).includes('書生'),'10問制覇で書生');
+  check(await page.$$eval('.map i.m',a=>a.length)>=10,'制覇マップに10マス');
+  check(errors.length===0,'制覇まわりでエラーなし'+(errors.length?'：'+errors.join(' / '):''));
   check(asked>=cats*9,'全'+cats+'分野で計'+asked+'問を表示');
   check(errors.length===0,'ページのエラーなし'+(errors.length?'：'+errors.join(' / '):''));
   await browser.close();
